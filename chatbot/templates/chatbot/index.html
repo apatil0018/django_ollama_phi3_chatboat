@@ -1,0 +1,242 @@
+{% extends "chatbot/base.html" %}
+{% block title %}Phi3Chat — Industry AI Assistant{% endblock %}
+
+{% block extra_css %}
+<style>
+.hero-wrap {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; min-height: calc(100vh - 58px);
+  padding: 3rem 1.5rem;
+  text-align: center;
+  overflow: hidden;
+}
+
+/* Radial glow behind headline */
+.hero-wrap::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 50%; transform: translateX(-50%);
+  width: 700px; height: 400px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(232,184,75,0.07) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-kicker {
+  font-family: var(--mono);
+  font-size: 0.7rem; letter-spacing: 0.25em; text-transform: uppercase;
+  color: var(--gold); margin-bottom: 1.2rem;
+  display: flex; align-items: center; gap: 0.7rem;
+}
+.hero-kicker::before, .hero-kicker::after {
+  content: ''; height: 1px; width: 32px;
+  background: var(--gold); opacity: 0.5;
+}
+
+.hero-h1 {
+  font-family: var(--serif);
+  font-size: clamp(2.4rem, 7vw, 5rem);
+  font-weight: 900; line-height: 1.02;
+  letter-spacing: -0.03em; margin-bottom: 1.25rem;
+  color: var(--white);
+}
+
+.hero-h1 em {
+  font-style: italic; color: var(--gold);
+}
+
+.hero-sub {
+  max-width: 520px;
+  color: var(--silver);
+  font-size: 1rem; line-height: 1.75;
+  margin-bottom: 2.5rem;
+}
+
+/* Persona grid */
+.persona-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  max-width: 960px; width: 100%;
+  margin-bottom: 2rem;
+}
+
+.persona-card {
+  background: var(--ink-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  padding: 1.4rem 1.1rem;
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(.4,0,.2,1);
+  text-align: left;
+  text-decoration: none;
+  display: block;
+  position: relative; overflow: hidden;
+}
+
+.persona-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--persona-color, var(--gold));
+  opacity: 0; transition: opacity 0.22s;
+}
+
+.persona-card:hover {
+  border-color: var(--persona-color, var(--gold));
+  background: var(--ink-3);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+}
+.persona-card:hover::before { opacity: 1; }
+
+.persona-icon {
+  font-size: 1.8rem; margin-bottom: 0.75rem;
+  display: block;
+  filter: drop-shadow(0 0 8px rgba(255,255,255,0.1));
+}
+
+.persona-name {
+  font-family: var(--serif);
+  font-size: 1.05rem; font-weight: 700;
+  color: var(--white); margin-bottom: 0.15rem;
+  line-height: 1.2;
+}
+
+.persona-role {
+  font-family: var(--mono);
+  font-size: 0.65rem; text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--persona-color, var(--gold));
+  margin-bottom: 0.6rem;
+}
+
+.persona-desc {
+  font-size: 0.78rem; color: var(--silver);
+  line-height: 1.55;
+}
+
+.persona-arrow {
+  position: absolute; bottom: 1rem; right: 1rem;
+  font-size: 0.8rem; color: var(--silver);
+  opacity: 0; transform: translateX(-4px);
+  transition: all 0.2s;
+}
+.persona-card:hover .persona-arrow { opacity: 1; transform: translateX(0); }
+
+/* Status banner */
+.status-banner {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.65rem 1.2rem;
+  background: var(--ink-2);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-family: var(--mono); font-size: 0.72rem;
+  color: var(--silver); margin-bottom: 2rem;
+}
+
+.status-banner.ok { border-color: rgba(75,232,164,0.25); }
+.status-banner.err { border-color: rgba(232,99,75,0.25); color: var(--coral); }
+
+/* model tags */
+.model-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; justify-content: center; }
+
+/* Features strip */
+.features-strip {
+  display: flex; gap: 2rem; margin-top: 1rem;
+  flex-wrap: wrap; justify-content: center;
+}
+.feature-item {
+  display: flex; align-items: center; gap: 0.5rem;
+  font-size: 0.78rem; color: var(--silver);
+}
+.feature-item .fi { color: var(--gold); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero-wrap">
+  <!-- Kicker -->
+  <div class="hero-kicker">phi3:latest · Ollama · Local AI</div>
+
+  <!-- Headline -->
+  <h1 class="hero-h1">Your <em>Industry</em><br>AI Assistant</h1>
+  <p class="hero-sub">
+    Eight specialized personas powered by Microsoft's phi3:latest model running 100% locally.
+    No cloud. No latency. Complete privacy.
+  </p>
+
+  <!-- Connection status -->
+  {% if connected %}
+  <div class="status-banner ok">
+    <span class="status-dot on" style="width:8px;height:8px;border-radius:50%;background:var(--mint);flex-shrink:0;"></span>
+    <span>phi3:latest connected at {{ ollama_url }}</span>
+    <span>·</span>
+    <div class="model-tags">
+      {% for m in models %}<span class="badge badge-mint">{{ m }}</span>{% empty %}<span class="badge badge-silver">No models</span>{% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div class="status-banner err">
+    <span style="font-size:1rem;">⚠️</span>
+    <span>Ollama offline — run <code style="background:var(--surface);padding:1px 6px;border-radius:4px;font-size:0.7rem;">ollama serve</code> then <code style="background:var(--surface);padding:1px 6px;border-radius:4px;font-size:0.7rem;">ollama pull phi3:latest</code></span>
+  </div>
+  {% endif %}
+
+  <!-- Persona cards -->
+  <div class="persona-grid">
+    {% for key, cfg in personas.items %}
+    <a href="/chat/new/{{ key }}/"
+       class="persona-card"
+       style="--persona-color: {{ cfg.color }};"
+       onclick="startChat('{{ key }}', event)">
+      <span class="persona-icon">{{ cfg.icon }}</span>
+      <div class="persona-name">{{ cfg.name }}</div>
+      <div class="persona-role">{{ cfg.role }}</div>
+      <div class="persona-desc">
+        {% if key == 'general' %}All-purpose AI for any question or task.
+        {% elif key == 'customer_support' %}Empathetic issue resolution & support.
+        {% elif key == 'hr_assistant' %}Policies, leave, payroll & career help.
+        {% elif key == 'tech_support' %}Diagnose and fix technical problems.
+        {% elif key == 'sales' %}Product value, pricing & ROI guidance.
+        {% elif key == 'legal' %}Contracts, compliance & legal info.
+        {% elif key == 'finance' %}Budgeting, investing & financial planning.
+        {% elif key == 'healthcare' %}Health info, wellness & medical terms.
+        {% endif %}
+      </div>
+      <span class="persona-arrow">→</span>
+    </a>
+    {% endfor %}
+  </div>
+
+  <!-- Features -->
+  <div class="features-strip">
+    <div class="feature-item"><span class="fi">✦</span> Streaming responses</div>
+    <div class="feature-item"><span class="fi">✦</span> Session history</div>
+    <div class="feature-item"><span class="fi">✦</span> 8 industry personas</div>
+    <div class="feature-item"><span class="fi">✦</span> 100% local &amp; private</div>
+    <div class="feature-item"><span class="fi">✦</span> Knowledge base injection</div>
+    <div class="feature-item"><span class="fi">✦</span> Export &amp; analytics</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  async function startChat(persona, e) {
+    e.preventDefault();
+    try {
+      const r = await fetch('/api/sessions/new/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF() },
+        body: JSON.stringify({ persona }),
+      });
+      const d = await r.json();
+      if (d.session_id) {
+        window.location.href = `/chat/${d.session_id}/`;
+      }
+    } catch(err) {
+      toast('Failed to start session: ' + err.message, 'error');
+    }
+  }
+</script>
+{% endblock %}

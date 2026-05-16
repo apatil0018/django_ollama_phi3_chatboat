@@ -1,0 +1,370 @@
+{% extends "chatbot/base.html" %}
+{% block title %}Analytics — Phi3Chat{% endblock %}
+
+{% block extra_css %}
+<style>
+.analytics-wrap {
+  position: relative; z-index: 1;
+  max-width: 1200px; margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+
+.page-head {
+  margin-bottom: 2rem;
+}
+.page-kicker {
+  font-family: var(--mono); font-size: 0.65rem;
+  text-transform: uppercase; letter-spacing: 0.2em;
+  color: var(--gold); margin-bottom: 0.5rem;
+}
+.page-title {
+  font-family: var(--serif); font-size: 2.2rem;
+  font-weight: 900; letter-spacing: -0.03em;
+  color: var(--white);
+}
+
+/* KPI row */
+.kpi-row {
+  display: grid; grid-template-columns: repeat(5,1fr); gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+.kpi-card {
+  background: var(--ink-2); border: 1px solid var(--rule);
+  border-radius: var(--radius-lg); padding: 1.2rem 1rem;
+  position: relative; overflow: hidden;
+  transition: transform 0.18s, border-color 0.18s;
+}
+.kpi-card:hover { transform: translateY(-2px); border-color: var(--rule-2); }
+.kpi-card::after {
+  content: ''; position: absolute;
+  bottom: 0; left: 0; right: 0; height: 2px;
+  background: var(--kpi-color, var(--gold)); opacity: 0.6;
+}
+.kpi-icon { font-size: 1.4rem; margin-bottom: 0.6rem; }
+.kpi-value {
+  font-family: var(--serif); font-size: 2.1rem;
+  font-weight: 900; line-height: 1; margin-bottom: 0.25rem;
+  color: var(--kpi-color, var(--white));
+}
+.kpi-label {
+  font-family: var(--mono); font-size: 0.65rem;
+  text-transform: uppercase; letter-spacing: 0.12em; color: var(--silver);
+}
+
+/* Two-col grid */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
+.full-col { margin-bottom: 1.25rem; }
+
+/* Section card */
+.section-card {
+  background: var(--ink-2); border: 1px solid var(--rule);
+  border-radius: var(--radius-lg); overflow: hidden;
+}
+.section-card-head {
+  padding: 1rem 1.25rem; border-bottom: 1px solid var(--rule);
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--ink-3);
+}
+.section-card-title {
+  font-family: var(--serif); font-size: 1rem; font-weight: 700;
+}
+.section-card-body { padding: 1.25rem; }
+
+/* Persona table */
+.persona-table { width: 100%; border-collapse: collapse; }
+.persona-table thead th {
+  font-family: var(--mono); font-size: 0.62rem;
+  text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--silver); padding: 0.5rem 0.75rem;
+  text-align: left; border-bottom: 1px solid var(--rule);
+}
+.persona-table tbody tr { border-bottom: 1px solid var(--rule); transition: background 0.15s; }
+.persona-table tbody tr:hover { background: rgba(255,255,255,0.02); }
+.persona-table tbody tr:last-child { border-bottom: none; }
+.persona-table td { padding: 0.8rem 0.75rem; vertical-align: middle; }
+
+.persona-cell { display: flex; align-items: center; gap: 0.6rem; }
+.persona-icon-sm {
+  width: 30px; height: 30px; border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.9rem;
+  border: 1px solid var(--rule);
+}
+
+/* Reaction gauge */
+.reaction-gauge {
+  display: flex; gap: 0.75rem; align-items: center;
+}
+.gauge-bar {
+  flex: 1; height: 8px; background: var(--rule);
+  border-radius: 999px; overflow: hidden;
+}
+.gauge-fill { height: 100%; border-radius: 999px; }
+
+/* Recent sessions table */
+.sess-table { width: 100%; border-collapse: collapse; }
+.sess-table thead th {
+  font-family: var(--mono); font-size: 0.62rem;
+  text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--silver); padding: 0.5rem 0.75rem;
+  text-align: left; border-bottom: 1px solid var(--rule);
+}
+.sess-table tbody tr { border-bottom: 1px solid var(--rule); transition: background 0.15s; }
+.sess-table tbody tr:hover { background: rgba(255,255,255,0.02); }
+.sess-table tbody tr:last-child { border-bottom: none; }
+.sess-table td { padding: 0.7rem 0.75rem; vertical-align: middle; font-size: 0.83rem; }
+
+/* Bar chart */
+.bar-chart {
+  display: flex; flex-direction: column; gap: 0.75rem;
+}
+.bar-row { display: flex; align-items: center; gap: 0.75rem; }
+.bar-label {
+  font-family: var(--mono); font-size: 0.7rem;
+  color: var(--pearl); width: 80px; text-align: right; flex-shrink: 0;
+}
+.bar-track { flex: 1; height: 20px; background: var(--rule); border-radius: 6px; overflow: hidden; }
+.bar-fill {
+  height: 100%; border-radius: 6px;
+  display: flex; align-items: center; padding: 0 0.5rem;
+  font-family: var(--mono); font-size: 0.65rem; font-weight: 500;
+  color: var(--ink); min-width: 40px;
+  transition: width 1s ease;
+}
+.bar-count {
+  font-family: var(--mono); font-size: 0.7rem;
+  color: var(--silver); width: 40px; flex-shrink: 0;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="analytics-wrap">
+  <div class="page-head">
+    <div class="page-kicker">phi3:latest · Usage Dashboard</div>
+    <h1 class="page-title">Analytics</h1>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-row">
+    <div class="kpi-card" style="--kpi-color:var(--gold)">
+      <div class="kpi-icon">💬</div>
+      <div class="kpi-value">{{ total_sessions }}</div>
+      <div class="kpi-label">Total Sessions</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:var(--mint)">
+      <div class="kpi-icon">✉️</div>
+      <div class="kpi-value">{{ total_messages }}</div>
+      <div class="kpi-label">Total Messages</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:var(--sky)">
+      <div class="kpi-icon">👤</div>
+      <div class="kpi-value">{{ total_users }}</div>
+      <div class="kpi-label">Unique Users</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:var(--violet)">
+      <div class="kpi-icon">⚡</div>
+      <div class="kpi-value">{{ avg_ms }}ms</div>
+      <div class="kpi-label">Avg Response</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:var(--coral)">
+      <div class="kpi-icon">❤️</div>
+      <div class="kpi-value">{{ likes }}</div>
+      <div class="kpi-label">👍 Reactions</div>
+    </div>
+  </div>
+
+  <!-- Charts row -->
+  <div class="two-col">
+    <!-- Persona usage bar chart -->
+    <div class="section-card">
+      <div class="section-card-head">
+        <div class="section-card-title">Persona Usage</div>
+        <span class="badge badge-gold">by sessions</span>
+      </div>
+      <div class="section-card-body">
+        {% if persona_stats %}
+          {% with max_sessions=persona_stats.0.sessions %}
+          <div class="bar-chart">
+            {% for ps in persona_stats %}
+            {% with cfg=personas|dictsort:ps.persona %}
+            <div class="bar-row">
+              <span class="bar-label">{{ personas|get_item:ps.persona|default_if_none:'unknown'|slice:':1' }} {{ ps.persona|title|truncatechars:8 }}</span>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:{% if max_sessions %}{% widthratio ps.sessions max_sessions 100 %}%{% else %}0%{% endif %}; background:{% cycle 'var(--gold)' 'var(--mint)' 'var(--sky)' 'var(--violet)' 'var(--coral)' '#4baee8' 'var(--pearl)' 'var(--silver)' %};">
+                  {{ ps.sessions }}
+                </div>
+              </div>
+              <span class="bar-count">{{ ps.messages|default:0 }}msg</span>
+            </div>
+            {% endwith %}
+            {% endfor %}
+          </div>
+          {% endwith %}
+        {% else %}
+          <div style="text-align:center; color:var(--silver); font-size:0.85rem; padding:2rem;">
+            No usage data yet. Start chatting!
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Reaction summary -->
+    <div class="section-card">
+      <div class="section-card-head">
+        <div class="section-card-title">Satisfaction</div>
+        <span class="badge badge-mint">reactions</span>
+      </div>
+      <div class="section-card-body">
+        {% with total_react=likes|add:dislikes %}
+        {% if total_react %}
+        <div style="margin-bottom:1.5rem;">
+          <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
+            <span style="font-size:0.8rem; color:var(--silver);">👍 Positive</span>
+            <span style="font-family:var(--mono); font-size:0.8rem; color:var(--mint);">{{ likes }}</span>
+          </div>
+          <div class="gauge-bar">
+            <div class="gauge-fill" style="width:{% widthratio likes total_react 100 %}%; background:var(--mint);"></div>
+          </div>
+        </div>
+        <div style="margin-bottom:1.5rem;">
+          <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
+            <span style="font-size:0.8rem; color:var(--silver);">👎 Negative</span>
+            <span style="font-family:var(--mono); font-size:0.8rem; color:var(--coral);">{{ dislikes }}</span>
+          </div>
+          <div class="gauge-bar">
+            <div class="gauge-fill" style="width:{% widthratio dislikes total_react 100 %}%; background:var(--coral);"></div>
+          </div>
+        </div>
+        <div style="text-align:center; padding:1rem; background:var(--ink-3); border-radius:8px;">
+          <div style="font-family:var(--serif); font-size:2rem; font-weight:900; color:var(--mint);">
+            {% if total_react %}{% widthratio likes total_react 100 %}%{% else %}—{% endif %}
+          </div>
+          <div style="font-family:var(--mono); font-size:0.65rem; color:var(--silver); text-transform:uppercase; letter-spacing:0.12em;">satisfaction rate</div>
+        </div>
+        {% else %}
+        <div style="text-align:center; color:var(--silver); font-size:0.85rem; padding:2rem;">
+          No reactions yet
+        </div>
+        {% endif %}
+        {% endwith %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Persona breakdown table -->
+  <div class="section-card full-col">
+    <div class="section-card-head">
+      <div class="section-card-title">Persona Breakdown</div>
+      <span class="badge badge-silver">{{ persona_stats|length }} personas active</span>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="persona-table">
+        <thead>
+          <tr>
+            <th>Persona</th>
+            <th>Sessions</th>
+            <th>Messages</th>
+            <th>Tokens Used</th>
+            <th>Msg / Session</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ps in persona_stats %}
+          {% with cfg=personas|dictsort:ps.persona %}
+          <tr>
+            <td>
+              <div class="persona-cell">
+                <div class="persona-icon-sm" style="background:var(--surface-2);">
+                  {{ personas|get_item:ps.persona|default:'' }}
+                </div>
+                <div>
+                  <div style="font-weight:600; font-size:0.85rem;">{{ ps.persona|title }}</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="badge badge-gold">{{ ps.sessions }}</span></td>
+            <td><span style="font-family:var(--mono); font-size:0.82rem;">{{ ps.messages|default:0 }}</span></td>
+            <td><span style="font-family:var(--mono); font-size:0.82rem; color:var(--violet);">{{ ps.tokens|default:0 }}</span></td>
+            <td>
+              <span style="font-family:var(--mono); font-size:0.82rem; color:var(--silver);">
+                {% if ps.sessions and ps.messages %}{{ ps.messages|divide:ps.sessions|floatformat:1 }}{% else %}—{% endif %}
+              </span>
+            </td>
+          </tr>
+          {% endwith %}
+          {% empty %}
+          <tr>
+            <td colspan="5" style="text-align:center; color:var(--silver); padding:2rem; font-size:0.85rem;">
+              No data yet. Start a conversation!
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Recent sessions -->
+  <div class="section-card">
+    <div class="section-card-head">
+      <div class="section-card-title">Recent Sessions</div>
+      <span class="badge badge-silver">last 20</span>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="sess-table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Persona</th>
+            <th>User</th>
+            <th>Messages</th>
+            <th>Tokens</th>
+            <th>Status</th>
+            <th>Created</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in recent_sessions %}
+          <tr>
+            <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+              {% if s.is_pinned %}<span style="color:var(--gold);">📌</span> {% endif %}
+              {{ s.title|truncatechars:40 }}
+            </td>
+            <td>
+              <span class="badge badge-gold">
+                {{ personas|get_item:s.persona|default:'?' }} {{ s.persona }}
+              </span>
+            </td>
+            <td style="font-family:var(--mono); font-size:0.75rem; color:var(--silver);">
+              {% if s.user %}{{ s.user.username }}{% else %}anon{% endif %}
+            </td>
+            <td style="font-family:var(--mono); font-size:0.78rem;">{{ s.message_count }}</td>
+            <td style="font-family:var(--mono); font-size:0.78rem; color:var(--violet);">{{ s.token_count }}</td>
+            <td>
+              {% if s.status == 'active' %}
+                <span class="badge badge-mint">active</span>
+              {% else %}
+                <span class="badge badge-silver">{{ s.status }}</span>
+              {% endif %}
+            </td>
+            <td style="font-family:var(--mono); font-size:0.72rem; color:var(--silver);">
+              {{ s.created_at|date:"M d, H:i" }}
+            </td>
+            <td>
+              <a href="/chat/{{ s.id }}/" class="btn btn-ghost btn-sm">Open →</a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8" style="text-align:center; color:var(--silver); padding:2rem; font-size:0.85rem;">No sessions yet.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
